@@ -4,7 +4,7 @@ import { use, useEffect, useState } from 'react'
 import Image from 'next/image'
 import { supabase } from '@/lib/supabase'
 
-const QUESTIONS = [
+const QUESTIONS=[
 
 {
 question:'What state are you located in?',
@@ -72,8 +72,8 @@ answers:[
 
 ]
 
-type Props = {
-params: Promise<{
+type Props={
+params:Promise<{
 token:string
 }>
 }
@@ -82,33 +82,38 @@ export default function SurveyPage({
 params
 }:Props){
 
-const {
+const{
 token
 }=use(params)
 
-const [
+const[
 step,
 setStep
 ]=useState(0)
 
-const [
+const[
 answers,
 setAnswers
 ]=useState<Record<number,string>>({})
 
-const [
+const[
 complete,
 setComplete
 ]=useState(false)
 
-const [
+const[
 locked,
 setLocked
 ]=useState(false)
 
-const [
+const[
 loading,
 setLoading
+]=useState(true)
+
+const[
+invalid,
+setInvalid
 ]=useState(false)
 
 useEffect(()=>{
@@ -119,68 +124,81 @@ restore()
 
 async function restore(){
 
-const local =
-localStorage.getItem(
-`survey-${token}`
-)
-
-if(local){
-
-const saved =
-JSON.parse(
-local
-)
-
-setStep(
-
-Math.min(
-saved.step ?? 0,
-QUESTIONS.length-1
-)
-
-)
-
-setAnswers(
-saved.answers ?? {}
-)
-
-}
-
-const {
-data
+const{
+data:tokenRow
 }=await supabase
 
 .from(
-'survey_responses'
+'survey_tokens'
 )
 
-.select(
-'submitted'
-)
+.select('*')
 
 .eq(
 'token',
 token
 )
 
-.eq(
-'submitted',
+.single()
+
+if(
+!tokenRow
+){
+
+setInvalid(
 true
 )
 
-.limit(
-1
+setLoading(
+false
 )
 
+return
+
+}
+
 if(
-data?.length
+tokenRow.used
 ){
 
 setLocked(
 true
 )
 
+setLoading(
+false
+)
+
+return
+
 }
+
+const local=
+
+localStorage.getItem(
+`survey-${token}`
+)
+
+if(local){
+
+const saved=
+JSON.parse(
+local
+)
+
+setStep(
+saved.step??0
+)
+
+setAnswers(
+saved.answers??{}
+)
+
+}
+
+setLoading(
+false
+)
 
 }
 
@@ -196,7 +214,7 @@ setLoading(
 true
 )
 
-const updated = {
+const updated={
 
 ...answers,
 
@@ -206,8 +224,7 @@ answer
 }
 
 setAnswers(
-updated
-)
+updated)
 
 localStorage.setItem(
 
@@ -225,17 +242,9 @@ updated
 
 )
 
-await new Promise(
-r=>
-setTimeout(
-r,
-250
-)
-)
+const finished=
 
-const finished =
-step===
-QUESTIONS.length-1
+step===QUESTIONS.length-1
 
 if(
 finished
@@ -243,8 +252,7 @@ finished
 
 for(
 let i=0;
-i<
-QUESTIONS.length;
+i<QUESTIONS.length;
 i++
 ){
 
@@ -280,6 +288,23 @@ new Date()
 ])
 
 }
+
+await supabase
+
+.from(
+'survey_tokens'
+)
+
+.update({
+
+used:true
+
+})
+
+.eq(
+'token',
+token
+)
 
 localStorage.removeItem(
 `survey-${token}`
@@ -321,55 +346,44 @@ prev-1
 
 }
 
-const safeStep =
-
-Math.min(
-step,
-QUESTIONS.length-1
-)
-
-const current =
-
+const current=
 QUESTIONS[
-safeStep
+step
 ]
 
-const progress =
+const progress=
 
 (
-(
-safeStep+1
+(step+1)
+/QUESTIONS.length
 )
-
-/
-
-QUESTIONS.length
-
-)
-
 *100
 
 if(
-locked
+loading
 ){
 
 return(
 
-<div className="min-h-screen bg-[#14236E] flex items-center justify-center p-6">
+<div className="min-h-screen bg-[#14236E]" />
 
-<div className="bg-white rounded-[40px] p-10 max-w-md w-full text-center">
+)
 
-<Image
-src="/Images/logo.png"
-alt=""
-width={420}
-height={90}
-className="mx-auto mb-8"
-/>
+}
 
-<h1 className="text-[#14236E] text-[34px] font-bold">
+if(
+invalid
+){
 
-This application has already been completed.
+return(
+
+<div className="min-h-screen bg-[#14236E] flex items-center justify-center">
+
+<div className="bg-white rounded-[40px] p-10 text-center">
+
+<h1 className="text-[#14236E] text-3xl font-bold">
+
+Invalid Survey Link
 
 </h1>
 
@@ -382,6 +396,9 @@ This application has already been completed.
 }
 
 if(
+locked
+||
+
 complete
 ){
 
@@ -389,7 +406,7 @@ return(
 
 <div className="min-h-screen bg-[#14236E] flex items-center justify-center p-6">
 
-<div className="bg-white rounded-[40px] p-10 max-w-md w-full text-center">
+<div className="bg-white rounded-[40px] p-10 max-w-md text-center">
 
 <Image
 src="/Images/logo.png"
@@ -399,7 +416,7 @@ height={90}
 className="mx-auto mb-8"
 />
 
-<h1 className="text-[#14236E] text-[38px] font-bold">
+<h1 className="text-[#14236E] text-[34px] font-bold">
 
 Application Complete
 
@@ -417,7 +434,7 @@ return(
 
 <div className="min-h-screen bg-[#14236E] flex items-center justify-center p-6">
 
-<div className="bg-white rounded-[40px] p-10 max-w-md w-full transition-all duration-500">
+<div className="bg-white rounded-[40px] p-10 max-w-md w-full">
 
 <Image
 src="/Images/logo.png"
@@ -433,7 +450,7 @@ className="mx-auto"
 
 {
 
-safeStep>0
+step>0
 
 &&
 
@@ -449,7 +466,6 @@ h-10
 rounded-full
 border
 border-[#14236E]
-text-[#14236E]
 "
 
 >
@@ -462,21 +478,25 @@ text-[#14236E]
 
 <div className="flex-1">
 
-<div className="text-center text-[#14236E]/60 mb-4">
+<div className="text-center mb-4">
 
-Question {safeStep+1} of {QUESTIONS.length}
+Question {
+step+1
+}
+
+of {
+QUESTIONS.length
+}
 
 </div>
 
-<div className="bg-gray-200 h-[8px] rounded-full overflow-hidden">
+<div className="bg-gray-200 h-[8px] rounded-full">
 
 <div
 
 className="
 bg-[#14236E]
 h-full
-transition-all
-duration-700
 "
 
 style={{
@@ -494,18 +514,7 @@ width:
 
 </div>
 
-<h1
-
-className="
-text-center
-text-[#14236E]
-text-[42px]
-font-bold
-mt-12
-mb-10
-"
-
->
+<h1 className="text-center text-[42px] font-bold mt-10 mb-10">
 
 {
 current.question
@@ -514,22 +523,6 @@ current.question
 </h1>
 
 {
-
-loading
-
-?
-
-(
-
-<div className="text-center">
-
-Saving…
-
-</div>
-
-)
-
-:
 
 current.text
 
@@ -541,19 +534,9 @@ current.text
 
 defaultValue={
 answers[
-safeStep
-] || ''
+step
+]||''
 }
-
-autoFocus
-
-className="
-w-full
-rounded-[20px]
-border
-p-6
-text-center
-"
 
 onKeyDown={(e)=>{
 
@@ -569,7 +552,15 @@ e.currentTarget.value
 
 }}
 
- />
+className="
+w-full
+rounded-[20px]
+border
+p-6
+text-center
+"
+
+/>
 
 )
 
@@ -583,48 +574,31 @@ e.currentTarget.value
 
 current.answers?.map(
 
-answer=>(
+a=>(
 
 <button
 
 key={
-answer
+a
 }
 
 onClick={()=>
 saveAnswer(
-answer
+a
 )
 }
 
-className={
-
-`w-full
-rounded-[20px]
+className="
+w-full
 border
+rounded-[20px]
 p-6
-transition
-
-${
-answers[
-safeStep
-]===answer
-
-?
-
-'bg-[#14236E] text-white'
-
-:
-
-''
-}`
-
-}
+"
 
 >
 
 {
-answer
+a
 }
 
 </button>
