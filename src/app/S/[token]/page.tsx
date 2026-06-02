@@ -1,10 +1,9 @@
 'use client'
 
-import { use, useEffect, useState } from 'react'
+import { useState } from 'react'
 import Image from 'next/image'
-import { supabase } from '@/lib/supabase'
 
-const QUESTIONS=[
+const QUESTIONS = [
 
 {
 question:'What state are you located in?',
@@ -72,19 +71,7 @@ answers:[
 
 ]
 
-type Props={
-params:Promise<{
-token:string
-}>
-}
-
-export default function SurveyPage({
-params
-}:Props){
-
-const{
-token
-}=use(params)
+export default function SurveyPage(){
 
 const[
 step,
@@ -101,118 +88,9 @@ complete,
 setComplete
 ]=useState(false)
 
-const[
-locked,
-setLocked
-]=useState(false)
-
-const[
-loading,
-setLoading
-]=useState(true)
-
-const[
-invalid,
-setInvalid
-]=useState(false)
-
-useEffect(()=>{
-
-restore()
-
-},[])
-
-async function restore(){
-
-const{
-data:tokenRow
-}=await supabase
-
-.from(
-'survey_tokens'
-)
-
-.select('*')
-
-.eq(
-'token',
-token
-)
-
-.single()
-
-if(
-!tokenRow
-){
-
-setInvalid(
-true
-)
-
-setLoading(
-false
-)
-
-return
-
-}
-
-if(
-tokenRow.used
-){
-
-setLocked(
-true
-)
-
-setLoading(
-false
-)
-
-return
-
-}
-
-const local=
-
-localStorage.getItem(
-`survey-${token}`
-)
-
-if(local){
-
-const saved=
-JSON.parse(
-local
-)
-
-setStep(
-saved.step??0
-)
-
-setAnswers(
-saved.answers??{}
-)
-
-}
-
-setLoading(
-false
-)
-
-}
-
-async function saveAnswer(
+function saveAnswer(
 answer:string
 ){
-
-if(
-loading
-)return
-
-setLoading(
-true
-)
 
 const updated={
 
@@ -224,22 +102,7 @@ answer
 }
 
 setAnswers(
-updated)
-
-localStorage.setItem(
-
-`survey-${token}`,
-
-JSON.stringify({
-
-step:
-step+1,
-
-answers:
 updated
-
-})
-
 )
 
 const finished=
@@ -250,72 +113,12 @@ if(
 finished
 ){
 
-for(
-let i=0;
-i<QUESTIONS.length;
-i++
-){
-
-await supabase
-
-.from(
-'survey_responses'
-)
-
-.insert([
-
-{
-
-token,
-
-question_order:
-i+1,
-
-question:
-QUESTIONS[i].question,
-
-answer:
-updated[i],
-
-submitted:
-true,
-
-completed_at:
-new Date()
-
-}
-
-])
-
-}
-
-await supabase
-
-.from(
-'survey_tokens'
-)
-
-.update({
-
-used:true
-
-})
-
-.eq(
-'token',
-token
-)
-
-localStorage.removeItem(
-`survey-${token}`
+console.log(
+updated
 )
 
 setComplete(
 true
-)
-
-setLoading(
-false
 )
 
 return
@@ -325,10 +128,6 @@ return
 setStep(
 prev=>
 prev+1
-)
-
-setLoading(
-false
 )
 
 }
@@ -360,45 +159,6 @@ const progress=
 *100
 
 if(
-loading
-){
-
-return(
-
-<div className="min-h-screen bg-[#14236E]" />
-
-)
-
-}
-
-if(
-invalid
-){
-
-return(
-
-<div className="min-h-screen bg-[#14236E] flex items-center justify-center">
-
-<div className="bg-white rounded-[40px] p-10 text-center">
-
-<h1 className="text-[#14236E] text-3xl font-bold">
-
-Invalid Survey Link
-
-</h1>
-
-</div>
-
-</div>
-
-)
-
-}
-
-if(
-locked
-||
-
 complete
 ){
 
@@ -531,12 +291,6 @@ current.text
 (
 
 <input
-
-defaultValue={
-answers[
-step
-]||''
-}
 
 onKeyDown={(e)=>{
 
